@@ -1,5 +1,6 @@
 package tn.esprit.spring.autolocnasriayari.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -22,9 +23,11 @@ public class Agence {
     String ville ;
     String adresse ;
     String telephone ;
+    @JsonIgnore
     @OneToMany(mappedBy = "agence")
     List <Employe> employes ;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "agence")
     List <Vehicule> vehicules ;
 }

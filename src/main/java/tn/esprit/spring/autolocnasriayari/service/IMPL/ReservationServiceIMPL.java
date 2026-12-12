@@ -24,6 +24,22 @@ public class ReservationServiceIMPL implements IReservationService {
     VehiculeRepository vehiculeRepository;
     @Override
     public Reservation creer(Reservation reservation) {
+        if (reservation.getDateDebut() == null || reservation.getDateFin() == null
+                || !reservation.getDateFin().isAfter(reservation.getDateDebut())) {
+            throw new IllegalArgumentException("La date de fin doit être après la date de début.");
+        }
+        if (reservation.getVehicule() == null) {
+            throw new IllegalArgumentException("Un véhicule est requis pour réserver.");
+        }
+        boolean overlap = ((List<Reservation>) reservationRepository.findAll()).stream()
+                .anyMatch(r -> r.getVehicule() != null
+                        && r.getVehicule().getIdVehicule() == reservation.getVehicule().getIdVehicule()
+                        && (r.getStatut() == StatutReservation.EN_ATTENTE || r.getStatut() == StatutReservation.CONFIRMEE)
+                        && reservation.getDateDebut().isBefore(r.getDateFin())
+                        && reservation.getDateFin().isAfter(r.getDateDebut()));
+        if (overlap) {
+            throw new IllegalArgumentException("Ce véhicule est déjà réservé sur ces dates.");
+        }
         return reservationRepository.save(reservation);
     }
 

@@ -1,5 +1,6 @@
 package tn.esprit.spring.autolocnasriayari.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -26,6 +27,7 @@ public class Client {
     String numPermis ;
     LocalDate dateInscription ;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "client")
     List<Reservation> reservations;
 }

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon compte · AutoLoc</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('autoloc-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">A</span><span>AutoLoc</span></a>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Changer de thème"></button>
+        <a class="btn btn-outline btn-sm" href="index.html">Catalogue</a>
+        <button class="btn btn-primary btn-sm" id="logout-btn">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width:980px">
+      <div id="account-root">
+        <div class="skeleton" style="height:220px"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-stack" id="toasts"></div>
+  <script type="module" src="js/account.js"></script>
+</body>
+</html>

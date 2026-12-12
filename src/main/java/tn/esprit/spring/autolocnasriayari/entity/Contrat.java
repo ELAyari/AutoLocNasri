@@ -1,5 +1,6 @@
 package tn.esprit.spring.autolocnasriayari.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -23,6 +24,7 @@ public class Contrat {
     BigDecimal montantTotal;
     boolean valide ;
 
+    @JsonIgnore
     @OneToOne(mappedBy = "contrat")
     Reservation reservation;
 }

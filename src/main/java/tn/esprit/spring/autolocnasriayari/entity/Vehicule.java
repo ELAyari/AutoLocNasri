@@ -29,9 +29,9 @@ public class Vehicule {
     BigDecimal tarifJournalier;
     @Enumerated(EnumType.STRING)
     StatutVehicule statut ;
-    @JsonIgnore
     @ManyToOne
     Agence agence ;
+    @JsonIgnore
     @OneToMany(mappedBy = "vehicule")
     List<Reservation> reservations;
     @ManyToMany

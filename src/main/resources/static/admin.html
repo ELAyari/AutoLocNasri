@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Back-office · AutoLoc</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('autoloc-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <a class="brand" href="index.html"><span class="brand-mark">A</span><span>AutoLoc</span></a>
+        <button class="btn btn-ghost btn-icon only-mobile" id="drawer-close" data-icon="x" aria-label="Fermer le menu"></button>
+      </div>
+      <nav class="nav" id="admin-nav" aria-label="Navigation du back-office"></nav>
+      <div class="sidebar-foot">
+        <div class="user-chip" id="user-chip"></div>
+        <div class="sidebar-actions">
+          <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Changer de thème"></button>
+          <a class="btn btn-ghost btn-icon" href="index.html" data-icon="eye" aria-label="Voir le site"></a>
+          <button class="btn btn-ghost btn-icon" id="logout-btn" data-icon="logout" aria-label="Déconnexion"></button>
+        </div>
+      </div>
+    </aside>
+    <div class="drawer-scrim" id="drawer-scrim"></div>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <button class="btn btn-ghost btn-icon only-mobile" id="menu-btn" data-icon="menu" aria-label="Ouvrir le menu"></button>
+          <div style="min-width:0">
+            <h1 class="topbar-title" id="page-title">Dashboard</h1>
+            <p class="topbar-sub" id="page-sub"></p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="search-box"><span data-icon="search"></span>
+            <input id="global-search" placeholder="Rechercher..." aria-label="Rechercher dans la page">
+          </div>
+          <button class="btn btn-accent btn-sm" id="primary-action">Nouveau</button>
+        </div>
+      </header>
+      <main class="admin-content" id="admin-content"></main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts"></div>
+  <script type="module" src="js/admin/app.js"></script>
+</body>
+</html>
