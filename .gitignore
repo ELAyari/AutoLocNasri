@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Separate projects (never push with AutoLoc) ###
+/studio/
