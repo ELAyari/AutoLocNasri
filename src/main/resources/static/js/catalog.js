@@ -2,7 +2,7 @@ import {
   api, icon, esc, fmtMoney, toast, openModal, initReveal, initThemeToggles,
   countUp, statusPill, daysBetween, todayISO, currentUser,
 } from './ui.js';
-import { mountViewer, CAR_COLORS } from './viewer3d.js';
+import { mountViewer } from './viewer3d.js';
 
 const state = {
   vehicles: [],
@@ -153,9 +153,6 @@ function bookingSection() {
 
 function openVehicle(v) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const swatches = CAR_COLORS.map((c, i) =>
-    `<button class="swatch ${i === 0 ? 'active' : ''}" style="background:${c.hex}" data-color="${c.hex}"
-       title="${esc(c.name)}" aria-label="${esc(c.name)}"></button>`).join('');
   const equipements = (v.equipements || []).map((e) => `<span class="eq-chip">${esc(e.libelle)}</span>`).join('')
     || '<span class="eq-chip">Aucun équipement</span>';
 
@@ -170,9 +167,8 @@ function openVehicle(v) {
         <div class="viewer" id="vehicle-viewer">
           <div class="viewer-loading"><span class="spinner"></span> Chargement du showroom 3D…</div>
         </div>
-        <div class="viewer-hint">${icon('refresh', 'icon icon-sm')} Glisser pour tourner</div>
+        <div class="viewer-hint">${icon('refresh', 'icon icon-sm')} Modèle 3D · glisser pour tourner</div>
         <div class="viewer-controls">
-          <div class="swatches">${swatches}</div>
           <div style="display:flex;gap:6px">
             <button class="viewer-btn" id="viewer-rotate" aria-pressed="${reduced ? 'false' : 'true'}">
               ${icon('refresh', 'icon icon-sm')} Rotation</button>
@@ -205,16 +201,10 @@ function openVehicle(v) {
 
   mountViewer(modal.root.querySelector('#vehicle-viewer'), {
     category: v.categorie,
-    color: CAR_COLORS[0].hex,
     reducedMotion: reduced,
   }).then((mounted) => {
     viewer = mounted;
     if (!viewer) return;
-    modal.root.querySelectorAll('.swatch').forEach((swatch) => swatch.addEventListener('click', () => {
-      modal.root.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
-      swatch.classList.add('active');
-      viewer.setColor(swatch.dataset.color);
-    }));
     const rotateBtn = modal.root.querySelector('#viewer-rotate');
     rotateBtn?.addEventListener('click', () => {
       const on = rotateBtn.getAttribute('aria-pressed') !== 'true';
