@@ -125,8 +125,9 @@ export async function api(path, { method = 'GET', body } = {}) {
     credentials: 'same-origin',
   });
   if (res.redirected && res.url.includes('login.html')) {
-    location.href = apiUrl('login.html');
-    throw new Error('Connexion requise');
+    const err = new Error('Connexion requise');
+    err.name = 'AuthError';
+    throw err;
   }
   if (res.status === 204) return null;
   const text = await res.text();
