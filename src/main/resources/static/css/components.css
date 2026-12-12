@@ -1966,7 +1966,7 @@
   }
 
   .hero-orbit {
-    width: min(330px, 100%);
+    width: min(300px, 88%);
   }
 
   .vehicle-detail {
@@ -2028,6 +2028,10 @@
   .hero-title {
     font-size: clamp(2.2rem, 12vw, 3.2rem);
   }
+
+  .chip-1 { right: 0; }
+  .chip-2 { left: 0; }
+  .chip-3 { right: 4%; }
 
   .stats-strip {
     margin-top: 36px;
