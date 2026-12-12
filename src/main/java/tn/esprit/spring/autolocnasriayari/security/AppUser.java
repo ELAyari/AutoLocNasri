@@ -2,6 +2,7 @@ package tn.esprit.spring.autolocnasriayari.security;
 
 import jakarta.persistence.*;
 import lombok.*;
+import tn.esprit.spring.autolocnasriayari.entity.Agence;
 import tn.esprit.spring.autolocnasriayari.entity.Client;
 
 @Entity
@@ -27,4 +28,8 @@ public class AppUser {
 
     @OneToOne
     Client client;
+
+    /** Set only for AGENCE_ADMIN users: the agency whose data they manage. */
+    @ManyToOne
+    Agence agence;
 }

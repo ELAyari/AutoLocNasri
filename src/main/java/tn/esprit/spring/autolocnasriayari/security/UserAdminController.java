@@ -6,6 +6,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.spring.autolocnasriayari.common.ApiError;
+import tn.esprit.spring.autolocnasriayari.entity.Agence;
+import tn.esprit.spring.autolocnasriayari.repository.AgenceRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +20,9 @@ public class UserAdminController {
 
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AgenceRepository agenceRepository;
 
-    public record UserRequest(String username, String password, String role) {
+    public record UserRequest(String username, String password, String role, Long agenceId) {
     }
 
     @GetMapping
@@ -29,7 +32,8 @@ public class UserAdminController {
                 "id", u.getId(),
                 "username", u.getUsername(),
                 "role", u.getRole().name(),
-                "clientId", u.getClient() == null ? 0L : u.getClient().getIdClient())));
+                "clientId", u.getClient() == null ? 0L : u.getClient().getIdClient(),
+                "agenceId", u.getAgence() == null ? 0L : u.getAgence().getIdAgence())));
         return users;
     }
 
@@ -48,6 +52,7 @@ public class UserAdminController {
                 .username(request.username())
                 .password(passwordEncoder.encode(rawPassword))
                 .role(role)
+                .agence(resolveAgence(role, request.agenceId()))
                 .build();
         userRepository.save(user);
         return ResponseEntity.status(201)
@@ -62,6 +67,9 @@ public class UserAdminController {
         }
         if (request.role() != null) {
             user.setRole(parseRole(request.role()));
+        }
+        if (request.agenceId() != null) {
+            user.setAgence(resolveAgence(user.getRole(), request.agenceId()));
         }
         if (request.password() != null && !request.password().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.password()));
@@ -82,6 +90,13 @@ public class UserAdminController {
         }
         userRepository.delete(user);
         return ResponseEntity.noContent().build();
+    }
+
+    private Agence resolveAgence(Role role, Long agenceId) {
+        if (role != Role.AGENCE_ADMIN || agenceId == null) {
+            return null;
+        }
+        return agenceRepository.findById(agenceId).orElse(null);
     }
 
     private Role parseRole(String role) {

@@ -40,19 +40,23 @@ public class SecurityConfig {
                                 "/eq/list", "/eq/search/**").permitAll()
                         // A logged-in client can book
                         .requestMatchers(HttpMethod.POST, "/reservation/add").authenticated()
-                        // Admin area
-                        .requestMatchers("/admin.html", "/admin/**").hasRole("ADMIN")
-                        // Entity management is admin-only
-                        .requestMatchers("/Vehicule/**", "/agence/**", "/client/**", "/employe/**",
-                                "/eq/**", "/main/**", "/paiement/**", "/contrat/**",
-                                "/reservation/**").hasRole("ADMIN")
+                        // User management stays global-admin only
+                        .requestMatchers("/admin/users", "/admin/users/**").hasRole("ADMIN")
+                        // Admin area: global admin + agency admins
+                        .requestMatchers("/admin.html", "/admin/**").hasAnyRole("ADMIN", "AGENCE_ADMIN")
+                        // Agency admins manage vehicles & reservations (scoped server-side)
+                        .requestMatchers("/Vehicule/**", "/reservation/**").hasAnyRole("ADMIN", "AGENCE_ADMIN")
+                        // Remaining entity management is global-admin only
+                        .requestMatchers("/agence/**", "/client/**", "/employe/**",
+                                "/eq/**", "/main/**", "/paiement/**", "/contrat/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login.html")
                         .loginProcessingUrl("/login")
                         .successHandler((request, response, authentication) -> {
                             boolean admin = authentication.getAuthorities().stream()
-                                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+                                            || a.getAuthority().equals("ROLE_AGENCE_ADMIN"));
                             response.sendRedirect(request.getContextPath() + (admin ? "/admin.html" : "/compte.html"));
                         })
                         .failureUrl("/login.html?error")

@@ -34,7 +34,7 @@ export const ENUMS = {
   statutReservation: ['EN_ATTENTE', 'CONFIRMEE', 'ANNULEE', 'TERMINEE'],
   roleEmploye: ['AGENT', 'MANAGER'],
   modePaiement: ['CARTE', 'ESPECES', 'VIREMENT'],
-  roleUser: ['ADMIN', 'CLIENT'],
+  roleUser: ['ADMIN', 'AGENCE_ADMIN', 'CLIENT'],
 };
 
 export const ENTITIES = {

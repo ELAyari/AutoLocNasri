@@ -46,7 +46,9 @@ public class AuthController {
                 .<ResponseEntity<?>>map(u -> ResponseEntity.ok(Map.<String, Object>of(
                         "username", u.getUsername(),
                         "role", u.getRole().name(),
-                        "clientId", u.getClient() == null ? 0L : u.getClient().getIdClient())))
+                        "clientId", u.getClient() == null ? 0L : u.getClient().getIdClient(),
+                        "agenceId", u.getAgence() == null ? 0L : u.getAgence().getIdAgence(),
+                        "agenceNom", u.getAgence() == null ? "" : u.getAgence().getNom())))
                 .orElseGet(() -> ResponseEntity.status(401).build());
     }
 

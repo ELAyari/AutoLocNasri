@@ -3,9 +3,16 @@ package tn.esprit.spring.autolocnasriayari.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tn.esprit.spring.autolocnasriayari.entity.Agence;
 import tn.esprit.spring.autolocnasriayari.entity.StatutVehicule;
 import tn.esprit.spring.autolocnasriayari.entity.Vehicule;
+import tn.esprit.spring.autolocnasriayari.security.AppUserRepository;
+import tn.esprit.spring.autolocnasriayari.security.Role;
 import tn.esprit.spring.autolocnasriayari.service.Interface.IVehiculeService;
 
 import java.math.BigDecimal;
@@ -17,10 +24,38 @@ import java.util.List;
 @Tag(name="Gestion Vehicule", description="Gestion des vehicules du systeme de location")
 public class VehiculeController {
     private final IVehiculeService vehiculeService;
+    private final AppUserRepository userRepository;
+
+    /** Non-null only for AGENCE_ADMIN users: the agency they are scoped to. */
+    private Long agencyAdminAgenceId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return null;
+        return userRepository.findByUsername(auth.getName())
+                .filter(u -> u.getRole() == Role.AGENCE_ADMIN)
+                .map(u -> u.getAgence() == null ? null : u.getAgence().getIdAgence())
+                .orElse(null);
+    }
+
+    private void forceOwnAgence(Vehicule vehicule) {
+        Long aid = agencyAdminAgenceId();
+        if (aid != null) {
+            Agence agence = new Agence();
+            agence.setIdAgence(aid);
+            vehicule.setAgence(agence);
+        }
+    }
+
+    private void checkOwnAgence(Vehicule vehicule) {
+        Long aid = agencyAdminAgenceId();
+        if (aid != null && (vehicule.getAgence() == null || vehicule.getAgence().getIdAgence() != aid)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé à votre agence");
+        }
+    }
 
     @Operation(summary = "Cree un vehicule", description = "Ajoute un vehicule au systeme")
     @PostMapping("/add")
     public Vehicule creer(@RequestBody Vehicule vehicule) {
+        forceOwnAgence(vehicule);
         return vehiculeService.creer(vehicule);
     }
     @Operation(summary = "Rechercher un vehicule par son id", description = "Retourne un vehicule si trouve")
@@ -36,11 +71,14 @@ public class VehiculeController {
     @Operation(summary = "Mettre a jour un vehicule")
     @PutMapping("/update")
     public Vehicule mettreAJour(@RequestBody Vehicule vehicule) {
+        checkOwnAgence(vehiculeService.obtenirParId(vehicule.getIdVehicule()));
+        forceOwnAgence(vehicule);
         return vehiculeService.mettreAJour(vehicule);
     }
     @Operation(summary = "Supprimer un vehicule par son id")
     @DeleteMapping("/delete/{id}")
     public void supprimer(@PathVariable Long id) {
+        checkOwnAgence(vehiculeService.obtenirParId(id));
         vehiculeService.supprimer(id);
     }
     @Operation(summary = "Affecter un equipement a un vehicule")

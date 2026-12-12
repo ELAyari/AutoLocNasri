@@ -125,6 +125,20 @@ public class DataSeeder implements CommandLineRunner {
         appUserRepository.save(AppUser.builder()
                 .username("client").password(passwordEncoder.encode("client123"))
                 .role(Role.CLIENT).client(amine).build());
+
+        // One scoped admin account per agency (password: admin123)
+        appUserRepository.save(AppUser.builder()
+                .username("tunis_admin").password(passwordEncoder.encode("admin123"))
+                .role(Role.AGENCE_ADMIN).agence(tunis).build());
+        appUserRepository.save(AppUser.builder()
+                .username("sousse_admin").password(passwordEncoder.encode("admin123"))
+                .role(Role.AGENCE_ADMIN).agence(sousse).build());
+        appUserRepository.save(AppUser.builder()
+                .username("djerba_admin").password(passwordEncoder.encode("admin123"))
+                .role(Role.AGENCE_ADMIN).agence(djerba).build());
+        appUserRepository.save(AppUser.builder()
+                .username("ariana_admin").password(passwordEncoder.encode("admin123"))
+                .role(Role.AGENCE_ADMIN).agence(ariana).build());
     }
 
     private Vehicule vehicule(String marque, String modele, String immatriculation,

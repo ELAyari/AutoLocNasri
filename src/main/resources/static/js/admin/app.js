@@ -19,13 +19,17 @@ const primaryAction = document.getElementById('primary-action');
 const sidebar = document.getElementById('sidebar');
 const scrim = document.getElementById('drawer-scrim');
 
+const isAgencyAdmin = () => state.user?.role === 'AGENCE_ADMIN';
+const myAgenceId = () => state.user?.agenceId || 0;
+const AGENCY_PAGES = ['dashboard', 'vehicule', 'reservation'];
+
 /* ================= init ================= */
 async function init() {
   initThemeToggles();
   document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
 
   state.user = await currentUser();
-  if (!state.user || state.user.role !== 'ADMIN') {
+  if (!state.user || !['ADMIN', 'AGENCE_ADMIN'].includes(state.user.role)) {
     location.href = 'login.html';
     return;
   }
@@ -41,7 +45,7 @@ function renderUserChip() {
     <span class="avatar">${esc(username.slice(0, 2).toUpperCase())}</span>
     <span class="user-chip-info">
       <span class="user-chip-name">${esc(username)}</span>
-      <span class="user-chip-role">Administrateur</span>
+      <span class="user-chip-role">${isAgencyAdmin() ? `Admin agence · ${esc(state.user.agenceNom || '')}` : 'Administrateur'}</span>
     </span>`;
 }
 
@@ -76,7 +80,8 @@ function bindShell() {
 
 /* ================= router ================= */
 function route() {
-  const page = location.hash.replace(/^#\/?/, '') || 'dashboard';
+  const requested = location.hash.replace(/^#\/?/, '') || 'dashboard';
+  const page = isAgencyAdmin() && !AGENCY_PAGES.includes(requested) ? 'dashboard' : requested;
   state.page = page;
   state.entitySearch = '';
   sidebar.classList.remove('open');
@@ -91,7 +96,11 @@ function route() {
 }
 
 function renderNav() {
-  document.getElementById('admin-nav').innerHTML = NAV.map((group) => `
+  const groups = NAV.map((group) => ({
+    ...group,
+    items: isAgencyAdmin() ? group.items.filter((key) => AGENCY_PAGES.includes(key)) : group.items,
+  })).filter((group) => group.items.length > 0);
+  document.getElementById('admin-nav').innerHTML = groups.map((group) => `
     <div class="nav-section">${group.section}</div>
     ${group.items.map((key) => {
       const meta = pageMeta(key);
@@ -125,15 +134,23 @@ async function renderDashboard() {
     <div class="kpi-grid">${Array(4).fill('<div class="skeleton" style="height:118px"></div>').join('')}</div>
     <div class="skeleton" style="height:320px"></div>`;
   try {
-    const [vehicules, reservations, clients, paiements] = await Promise.all([
-      api('Vehicule/list'), api('reservation/list'), api('client/list'), api('paiement/list'),
-    ]);
+    const agency = isAgencyAdmin();
+    let vehicules; let reservations; let clients = []; let paiements = [];
+    if (agency) {
+      [vehicules, reservations] = await Promise.all([api('Vehicule/list'), api('reservation/list')]);
+      vehicules = vehicules.filter((v) => v.agence?.idAgence === myAgenceId());
+    } else {
+      [vehicules, reservations, clients, paiements] = await Promise.all([
+        api('Vehicule/list'), api('reservation/list'), api('client/list'), api('paiement/list'),
+      ]);
+    }
     Object.assign(state.cache, { vehicule: vehicules, reservation: reservations, client: clients, paiement: paiements });
 
     const disponibles = vehicules.filter((v) => v.statut === 'DISPONIBLE').length;
     const actives = reservations.filter((r) => ['EN_ATTENTE', 'CONFIRMEE'].includes(r.statut)).length;
     const revenus = paiements.reduce((sum, p) => sum + Number(p.montant || 0), 0);
-    const months = revenueByMonth(paiements, 6);
+    const months = revenueByMonth(
+      agency ? reservations.map((r) => ({ datePaiement: r.dateDebut, montant: 1 })) : paiements, 6);
 
     const catCount = {};
     vehicules.forEach((v) => { catCount[v.categorie] = (catCount[v.categorie] || 0) + 1; });
@@ -160,13 +177,15 @@ async function renderDashboard() {
         ${kpi('Flotte totale', fmtNumber(vehicules.length), 'véhicules enregistrés', 'car')}
         ${kpi('Disponibles', fmtNumber(disponibles), 'prêts à louer', 'check')}
         ${kpi('Réservations actives', fmtNumber(actives), 'en attente ou confirmées', 'calendar')}
-        ${kpi('Revenus encaissés', fmtMoney(revenus), `${paiements.length} paiement(s)`, 'card')}
+        ${agency
+          ? kpi('Réservations totales', fmtNumber(reservations.length), esc(state.user.agenceNom || 'votre agence'), 'calendar')
+          : kpi('Revenus encaissés', fmtMoney(revenus), `${paiements.length} paiement(s)`, 'card')}
       </div>
 
       <div class="bento">
         <div class="panel">
           <div class="panel-head">
-            <h3 class="panel-title">${icon('card', 'icon icon-sm')} Revenus des 6 derniers mois</h3>
+            <h3 class="panel-title">${icon('card', 'icon icon-sm')} ${agency ? 'Réservations des 6 derniers mois' : 'Revenus des 6 derniers mois'}</h3>
             <span class="pill pill-info">TND</span>
           </div>
           ${sparkline(months.map((m) => m.total))}
@@ -191,8 +210,8 @@ async function renderDashboard() {
           <div style="display:flex;flex-direction:column;gap:8px">
             <button class="btn btn-outline" data-nav-link="vehicule">${icon('plus', 'icon icon-sm')} Ajouter un véhicule</button>
             <button class="btn btn-outline" data-nav-link="reservation">${icon('calendar', 'icon icon-sm')} Gérer les réservations</button>
-            <button class="btn btn-outline" data-nav-link="paiement">${icon('card', 'icon icon-sm')} Voir les paiements</button>
-            <button class="btn btn-outline" data-nav-link="users">${icon('key', 'icon icon-sm')} Gérer les utilisateurs</button>
+            ${agency ? '' : `<button class="btn btn-outline" data-nav-link="paiement">${icon('card', 'icon icon-sm')} Voir les paiements</button>
+            <button class="btn btn-outline" data-nav-link="users">${icon('key', 'icon icon-sm')} Gérer les utilisateurs</button>`}
           </div>
         </div>
       </div>`;
@@ -278,9 +297,17 @@ function cell(field, item) {
   return esc(value);
 }
 
+function visibleItems(key) {
+  const items = state.cache[key] || [];
+  if (!isAgencyAdmin()) return items;
+  if (key === 'vehicule') return items.filter((v) => v.agence?.idAgence === myAgenceId());
+  if (key === 'reservation') return items.filter((r) => r.vehicule?.agence?.idAgence === myAgenceId());
+  return items;
+}
+
 function renderEntityTable(key) {
   const schema = ENTITIES[key];
-  const items = state.cache[key] || [];
+  const items = visibleItems(key);
   const cols = schema.fields.filter((f) => f.table);
 
   content.innerHTML = `<div class="panel">
@@ -401,7 +428,13 @@ async function runRowAction(key, action, id) {
 
 /* ================= forms ================= */
 async function loadRelation(key) {
-  if (!state.relations[key]) state.relations[key] = await api(`${RELATIONS[key].base}/list`);
+  if (!state.relations[key]) {
+    try {
+      state.relations[key] = await api(`${RELATIONS[key].base}/list`);
+    } catch {
+      state.relations[key] = [];
+    }
+  }
   return state.relations[key];
 }
 
@@ -426,7 +459,10 @@ function fieldInput(field, item) {
       break;
     case 'relation': {
       const rel = RELATIONS[field.relation];
-      const list = state.relations[field.relation] || [];
+      let list = state.relations[field.relation] || [];
+      if (isAgencyAdmin() && field.name === 'vehicule') {
+        list = list.filter((v) => v.agence?.idAgence === myAgenceId());
+      }
       const current = value?.[rel.idField] ?? '';
       control = `<select class="select" id="${id}">
         <option value="">— Aucun —</option>
@@ -496,6 +532,14 @@ async function openForm(key, item = null) {
   modal.root.querySelectorAll('.chips .chip input').forEach((input) => {
     input.addEventListener('change', () => input.closest('.chip').classList.toggle('active', input.checked));
   });
+
+  if (isAgencyAdmin() && key === 'vehicule') {
+    const agenceSelect = modal.root.querySelector('#f-agence');
+    if (agenceSelect) {
+      agenceSelect.value = String(myAgenceId());
+      agenceSelect.disabled = true;
+    }
+  }
 
   modal.root.querySelector('#entity-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -658,15 +702,16 @@ async function renderUsers() {
       </div>
       <div class="table-wrap">
         <table class="table" style="min-width:520px">
-          <thead><tr><th>#</th><th>Identifiant</th><th>Rôle</th><th>Client lié</th><th style="text-align:right">Actions</th></tr></thead>
+          <thead><tr><th>#</th><th>Identifiant</th><th>Rôle</th><th>Client lié</th><th>Agence</th><th style="text-align:right">Actions</th></tr></thead>
           <tbody>
             ${users.map((u) => `<tr>
               <td class="mono small muted">${u.id}</td>
               <td><strong>${esc(u.username)}</strong></td>
               <td>${statusPill(u.role)}</td>
               <td>${u.clientId ? `<span class="mono small">Client #${u.clientId}</span>` : '<span class="faint">—</span>'}</td>
+              <td>${u.agenceId ? `<span class="mono small">Agence #${u.agenceId}</span>` : '<span class="faint">—</span>'}</td>
               <td><div class="row-actions">
-                <button class="btn btn-ghost btn-icon btn-sm" data-user-edit="${u.id}" data-username="${esc(u.username)}" data-role="${u.role}" aria-label="Modifier">${icon('edit', 'icon icon-sm')}</button>
+                <button class="btn btn-ghost btn-icon btn-sm" data-user-edit="${u.id}" data-username="${esc(u.username)}" data-role="${u.role}" data-agence="${u.agenceId || ''}" aria-label="Modifier">${icon('edit', 'icon icon-sm')}</button>
                 <button class="btn btn-ghost btn-icon btn-sm" data-user-delete="${u.id}" aria-label="Supprimer">${icon('trash', 'icon icon-sm')}</button>
               </div></td>
             </tr>`).join('')}
@@ -677,7 +722,7 @@ async function renderUsers() {
 
     document.getElementById('user-add').addEventListener('click', () => openUserForm());
     content.querySelectorAll('[data-user-edit]').forEach((btn) => btn.addEventListener('click', () => openUserForm({
-      id: btn.dataset.userEdit, username: btn.dataset.username, role: btn.dataset.role,
+      id: btn.dataset.userEdit, username: btn.dataset.username, role: btn.dataset.role, agenceId: btn.dataset.agence,
     })));
     content.querySelectorAll('[data-user-delete]').forEach((btn) => btn.addEventListener('click', async () => {
       const ok = await confirmDialog({
@@ -700,7 +745,9 @@ async function renderUsers() {
   }
 }
 
-function openUserForm(user = null) {
+async function openUserForm(user = null) {
+  let agences = [];
+  try { agences = await api('agence/list'); } catch { agences = []; }
   const modal = openModal(`
     <div class="modal-head">
       <h3 class="modal-title">${icon('key', 'icon icon-sm')} ${user ? 'Modifier' : 'Ajouter'} un utilisateur</h3>
@@ -713,6 +760,9 @@ function openUserForm(user = null) {
             <input class="input" id="u-username" value="${esc(user?.username || '')}" ${user ? 'disabled' : 'required'}></div>
           <div class="field"><label class="label" for="u-role">Rôle</label>
             <select class="select" id="u-role">${ENUMS.roleUser.map((r) => `<option value="${r}" ${user?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+          <div class="field"><label class="label" for="u-agence">Agence (admin agence)</label>
+            <select class="select" id="u-agence"><option value="">— Aucune —</option>
+            ${agences.map((a) => `<option value="${a.idAgence}" ${String(user?.agenceId || '') === String(a.idAgence) ? 'selected' : ''}>${esc(a.nom)}</option>`).join('')}</select></div>
           <div class="field field-full"><label class="label" for="u-password">Mot de passe ${user ? '(laisser vide pour ne pas changer)' : ''}</label>
             <input class="input" type="password" id="u-password" ${user ? '' : 'required minlength="6"'}></div>
         </div>
@@ -725,10 +775,12 @@ function openUserForm(user = null) {
 
   modal.root.querySelector('#user-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const agenceVal = modal.root.querySelector('#u-agence')?.value || '';
     const body = {
       username: modal.root.querySelector('#u-username').value.trim(),
       role: modal.root.querySelector('#u-role').value,
       password: modal.root.querySelector('#u-password').value,
+      agenceId: agenceVal ? Number(agenceVal) : null,
     };
     try {
       await api(user ? `admin/users/${user.id}` : 'admin/users', {

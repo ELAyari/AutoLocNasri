@@ -1,5 +1,5 @@
 package tn.esprit.spring.autolocnasriayari.security;
 
 public enum Role {
-    ADMIN, CLIENT
+    ADMIN, AGENCE_ADMIN, CLIENT
 }
