@@ -81,7 +81,7 @@ Open **http://localhost:8085/autoloc/**
 
 ## 3D showroom
 
-Vehicles open in a Three.js showroom with procedural low-poly bodies per category (citadine, berline, SUV, utilitaire). Three.js is fetched from a CDN only when the viewer opens, is disposed when the modal closes, and respects `prefers-reduced-motion`. Offline, the page degrades to a static message instead of breaking.
+Vehicles open in a Three.js showroom with real CC0 GLB models per category (berline, citadine, SUV, utilitaire) and HDRI studio lighting. Three.js is fetched from a CDN only when the viewer opens, is disposed when the modal closes, and respects `prefers-reduced-motion`.
 
 ## API documentation
 
