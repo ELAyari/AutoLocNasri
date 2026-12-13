@@ -18,7 +18,7 @@ A full-stack car-rental management app built with **Spring Boot** and a **zero-b
 - Search/filter on every table
 
 **Platform**
-- Spring Security form login with BCrypt, roles `ADMIN` / `CLIENT`, CSRF protection
+- Spring Security form login with BCrypt, roles `ADMIN` / `AGENCY_ADMIN` / `CLIENT` (agency admins are scoped to their own agency), CSRF protection
 - H2 in-memory database with realistic seeded data for development; MySQL for production
 - Global JSON error handling and booking validation (dates, double-booking)
 - Light/dark theme, responsive layout, reduced-motion support
@@ -71,6 +71,7 @@ Open **http://localhost:8085/autoloc/**
 |---|---|---|
 | `admin` | `admin123` | Administrator (back-office) |
 | `client` | `client123` | Client (booking) |
+| `tunis_admin` / `sousse_admin` / `djerba_admin` / `ariana_admin` | `admin123` | Agency admin (scoped to one agency) |
 
 ### Configuration
 
